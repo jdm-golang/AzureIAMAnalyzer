@@ -260,6 +260,181 @@ GET /api/AnalyzeIAM?SubscriptionIds=<sub-id>&AnalysisWindowDays=90&LogAnalyticsW
 
 ## Configuration
 
+### Environment Variables
+
+Required environment variables for Azure Function:
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `AZURE_SUBSCRIPTION_ID` | No | Default subscription (overridden by function parameters) |
+| `LOG_ANALYTICS_WORKSPACE_ID` | No | Default Log Analytics workspace (overridden by function parameters) |
+| `AZURE_OPENAI_ENDPOINT` | No | Azure OpenAI endpoint URL (e.g., https://your-resource.openai.azure.com/) |
+| `AZURE_OPENAI_API_KEY` | No | Azure OpenAI API key for AI-enhanced recommendations (optional) |
+| `AZURE_OPENAI_DEPLOYMENT_NAME` | No | Azure OpenAI model deployment name (e.g., gpt-4, gpt-35-turbo) |
+
+### Azure OpenAI Integration (Optional)
+
+The analyzer supports optional AI enhancements powered by **Azure OpenAI Service** (Azure AI Foundry):
+
+#### Features
+
+**Option A: Enhanced Recommendations**
+- 🧠 Natural language explanations for each recommendation
+- ⚠️ Risk assessment and business impact analysis  
+- 📋 Step-by-step implementation guidance
+- ✅ Validation checkpoints
+
+**Option B: Pattern Analysis**
+- 🔍 Anomaly detection in access patterns
+- 📊 Temporal trend identification
+- 👔 Executive-level summaries
+
+#### Setup
+
+📘 **See [AZURE_OPENAI_SETUP.md](AZURE_OPENAI_SETUP.md) for detailed setup instructions**
+
+Quick setup:
+
+1. **Create Azure OpenAI Resource** (via Azure AI Foundry):
+   - Navigate to https://ai.azure.com/
+   - Or use Azure AI Foundry: https://ai.azure.com/
+   - Deploy a model (e.g., gpt-4 or gpt-35-turbo)
+   - Note the endpoint URL and API key
+
+2. **Configure Locally** (local.settings.json):
+   ```json
+   {
+     "IsEncrypted": false,
+     "Values": {
+       "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+       "FUNCTIONS_WORKER_RUNTIME": "powershell",
+       "AZURE_OPENAI_ENDPOINT": "https://your-resource.openai.azure.com/",
+       "AZURE_OPENAI_API_KEY": "your-api-key-here",
+       "AZURE_OPENAI_DEPLOYMENT_NAME": "gpt-4"
+     }
+   }
+   ```
+
+3. **Configure in Azure Function**:
+   ```bash
+   az functionapp config appsettings set \
+     --name func-iam-analyzer \
+     --resource-group rg-iam-analyzer \
+     --settings \
+       AZURE_OPENAI_ENDPOINT=https://your-resource.openai.azure.com/ \
+       AZURE_OPENAI_API_KEY=your-api-key \
+       AZURE_OPENAI_DEPLOYMENT_NAME=gpt-4
+   ```
+
+#### Usage Examples
+
+**Basic AI Enhancements (POST)**:
+```json
+{
+  "SubscriptionIds": ["sub-123"],
+  "AnalysisWindowDays": 90,
+  "EnableAIEnhancements": true
+}
+```
+
+**Full AI Features (POST)**:
+```json
+{
+  "SubscriptionIds": ["sub-123"],
+  "EnableAIEnhancements": true,
+  "IncludePatternAnalysis": true,
+  "IncludeExecutiveSummary": true
+}
+```
+
+**Local Testing with AI**:
+```powershell
+# Set API key
+$env:OPENAI_API_KEY = "sk-proj-xxxxx"
+
+# Run with AI enhancements
+.\Test-LocalRun.ps1 `
+  -SubscriptionIds "sub-123" `
+  -EnableAIEnhancements `
+  -IncludePatternAnalysis `
+  -IncludeExecutiveSummary
+```
+
+#### Enhanced Output Example
+
+With AI enabled, each recommendation includes:
+
+```json
+{
+  "PrincipalId": "user-guid",
+  "PrincipalName": "john.doe@company.com",
+  "RecommendationType": "Replace",
+  "RecommendedRoles": [...],
+  "AIEnhancedExplanation": {
+    "summary": "This user primarily manages Storage Account configurations...",
+    "reasoning": "Analysis shows 95% of operations are storage-related...",
+    "riskAssessment": {
+      "currentRisk": "High - Contributor role allows resource deletion",
+      "mitigatedRisk": "Low - Recommended role limits to blob operations only",
+      "impactLevel": "Medium"
+    },
+    "implementationSteps": [
+      "1. Verify user's current Storage-related tasks",
+      "2. Assign 'Storage Blob Data Contributor' role",
+      "3. Monitor for access issues over 7-day period",
+      "4. Remove Contributor role after validation"
+    ],
+    "validationChecklist": [
+      "Confirm blob upload/download functionality",
+      "Test container management operations",
+      "Verify no unexpected access denials"
+    ]
+  },
+  "patternAnalysis": {
+    "accessPattern": "Regular weekday activity 9AM-5PM EST",
+    "anomalies": ["Spike in operations on 2024-05-15 (deployment event)"],
+    "temporalTrends": "Increasing storage usage over past 30 days",
+    "confidence": "High"
+  }
+}
+```
+
+With executive summary:
+
+```json
+{
+  "status": "success",
+  "results": [...],
+  "executiveSummary": {
+    "overallRiskLevel": "Medium",
+    "criticalFindings": 3,
+    "identitiesAnalyzed": 12,
+    "recommendations": "5 identities require immediate role reduction...",
+    "estimatedRiskReduction": "60% reduction in blast radius...",
+    "priorityActions": [
+      "1. Review 3 service principals with Owner role...",
+      "2. Investigate 2 users with no activity in 90 days..."
+    ]
+  }
+}
+```
+
+#### Cost Considerations
+
+OpenAI API calls incur costs based on usage:
+- Each recommendation: ~500-1000 tokens (~$0.01-0.02)
+- Pattern analysis: ~1000-2000 tokens per identity (~$0.02-0.04)
+- Executive summary: ~2000-3000 tokens (~$0.04-0.06)
+
+Example: Analyzing 20 identities with full AI features ≈ $1-2 per run
+
+#### Graceful Degradation
+
+If `OPENAI_API_KEY` is not configured:
+- ✅ Analyzer functions normally with algorithmic recommendations
+- ⚠️ Warning message in logs: "OpenAI not configured, skipping AI enhancements"
+- 📊 Standard JSON output returned without AI fields
+
 ### Analysis Window
 
 - Default: 90 days

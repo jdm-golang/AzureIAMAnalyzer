@@ -6,6 +6,7 @@ param($Request, $TriggerMetadata)
 Import-Module (Join-Path $PSScriptRoot '../Modules/RoleAssignments.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot '../Modules/ActivityLogAnalyzer.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot '../Modules/RoleRecommendations.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot '../Modules/OpenAIEnhancements.psm1') -Force
 
 Write-Host "Azure IAM Analyzer triggered"
 
@@ -13,6 +14,9 @@ Write-Host "Azure IAM Analyzer triggered"
 $subscriptionIds = $Request.Query.SubscriptionIds ?? $Request.Body.SubscriptionIds
 $analysisWindowDays = $Request.Query.AnalysisWindowDays ?? $Request.Body.AnalysisWindowDays ?? 90
 $logAnalyticsWorkspaceId = $Request.Query.LogAnalyticsWorkspaceId ?? $Request.Body.LogAnalyticsWorkspaceId
+$enableAIEnhancements = $Request.Query.EnableAIEnhancements ?? $Request.Body.EnableAIEnhancements ?? $false
+$includePatternAnalysis = $Request.Query.IncludePatternAnalysis ?? $Request.Body.IncludePatternAnalysis ?? $false
+$includeExecutiveSummary = $Request.Query.IncludeExecutiveSummary ?? $Request.Body.IncludeExecutiveSummary ?? $false
 
 # Validate inputs
 if (-not $subscriptionIds) {
@@ -87,6 +91,15 @@ try {
         status = "success"
         analyzedSubscriptions = $subscriptionIds.Count
         results = $results
+    }
+    
+    # Add AI enhancements if requested
+    if ($enableAIEnhancements) {
+        Write-Host "Applying AI enhancements..."
+        $output = Add-AIEnhancements `
+            -AnalysisResults $output `
+            -IncludePatternAnalysis:$includePatternAnalysis `
+            -IncludeExecutiveSummary:$includeExecutiveSummary
     }
     
     Push-OutputBinding -Name Response -Value ([HttpResponseContext]@{

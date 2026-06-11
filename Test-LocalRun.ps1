@@ -30,7 +30,16 @@ param (
     [int]$AnalysisWindowDays = 90,
     
     [Parameter(Mandatory = $false)]
-    [string]$LogAnalyticsWorkspaceId = $null
+    [string]$LogAnalyticsWorkspaceId = $null,
+    
+    [Parameter(Mandatory = $false)]
+    [switch]$EnableAIEnhancements,
+    
+    [Parameter(Mandatory = $false)]
+    [switch]$IncludePatternAnalysis,
+    
+    [Parameter(Mandatory = $false)]
+    [switch]$IncludeExecutiveSummary
 )
 
 # Import modules
@@ -38,6 +47,7 @@ $modulePath = Join-Path $PSScriptRoot 'Modules'
 Import-Module (Join-Path $modulePath 'RoleAssignments.psm1') -Force
 Import-Module (Join-Path $modulePath 'ActivityLogAnalyzer.psm1') -Force
 Import-Module (Join-Path $modulePath 'RoleRecommendations.psm1') -Force
+Import-Module (Join-Path $modulePath 'OpenAIEnhancements.psm1') -Force
 
 Write-Host "=== Azure IAM Analyzer - Local Test ===" -ForegroundColor Cyan
 Write-Host ""
@@ -51,6 +61,11 @@ Write-Host "Configuration:" -ForegroundColor Yellow
 Write-Host "  Subscriptions: $($SubscriptionIds.Count)"
 Write-Host "  Analysis Window: $AnalysisWindowDays days"
 Write-Host "  Log Analytics: $(if ($LogAnalyticsWorkspaceId) { $LogAnalyticsWorkspaceId } else { 'Not configured (will use Activity Log API)' })"
+Write-Host "  AI Enhancements: $(if ($EnableAIEnhancements) { 'Enabled' } else { 'Disabled' })"
+if ($EnableAIEnhancements) {
+    Write-Host "    - Pattern Analysis: $(if ($IncludePatternAnalysis) { 'Yes' } else { 'No' })"
+    Write-Host "    - Executive Summary: $(if ($IncludeExecutiveSummary) { 'Yes' } else { 'No' })"
+}
 Write-Host ""
 
 # Check if logged in to Azure
@@ -135,6 +150,19 @@ $output = @{
     status = "success"
     analyzedSubscriptions = $SubscriptionIds.Count
     results = $results
+}
+
+# Add AI enhancements if requested
+if ($EnableAIEnhancements) {
+    Write-Host "Applying AI enhancements..." -ForegroundColor Cyan
+    Write-Host ""
+    
+    $output = Add-AIEnhancements `
+        -AnalysisResults $output `
+        -IncludePatternAnalysis:$IncludePatternAnalysis `
+        -IncludeExecutiveSummary:$IncludeExecutiveSummary
+    
+    Write-Host ""
 }
 
 # Save to file

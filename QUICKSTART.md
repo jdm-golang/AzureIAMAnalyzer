@@ -142,6 +142,43 @@ steps:
       ScriptArguments: '-SubscriptionIds "$(SUBSCRIPTION_ID)" -AnalysisWindowDays 30'
 ```
 
+### Scenario 4: AI-Enhanced Analysis (Requires Azure OpenAI)
+```powershell
+# Set Azure OpenAI configuration
+$env:AZURE_OPENAI_ENDPOINT = "https://your-resource.openai.azure.com/"
+$env:AZURE_OPENAI_API_KEY = "your-api-key"
+$env:AZURE_OPENAI_DEPLOYMENT_NAME = "gpt-4"
+
+# Basic AI enhancements (explanations only)
+.\Test-LocalRun.ps1 `
+  -SubscriptionIds "YOUR-SUB-ID" `
+  -EnableAIEnhancements
+
+# Full AI features (explanations + pattern analysis + executive summary)
+.\Test-LocalRun.ps1 `
+  -SubscriptionIds "YOUR-SUB-ID" `
+  -EnableAIEnhancements `
+  -IncludePatternAnalysis `
+  -IncludeExecutiveSummary
+
+# Via Azure Function (POST)
+curl -X POST "https://${FUNCTION_NAME}.azurewebsites.net/api/AnalyzeIAM?code=${FUNCTION_KEY}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "SubscriptionIds": ["YOUR-SUBSCRIPTION-ID"],
+    "EnableAIEnhancements": true,
+    "IncludePatternAnalysis": true,
+    "IncludeExecutiveSummary": true
+  }'
+```
+
+**What AI Enhancements Provide:**
+- 🧠 **Enhanced Explanations**: Natural language justification for each recommendation
+- ⚠️ **Risk Assessment**: Current vs. mitigated risk analysis
+- 📋 **Implementation Steps**: Step-by-step guidance with validation checkpoints
+- 🔍 **Pattern Analysis**: Anomaly detection and temporal trends per identity
+- 👔 **Executive Summary**: C-level overview of findings and priority actions
+
 ---
 
 ## Interpreting Results
